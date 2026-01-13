@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>🎪 Feria Maldita</title>
+
+<style>
+body {
+  font-family: 'Arial Black', sans-serif;
+  background: radial-gradient(circle, #7a0000, #000);
+  color: #fff;
+  text-align: center;
+  padding: 20px;
+}
+
+h1 {
+  color: #ffd700;
+  text-shadow: 3px 3px #000;
+}
+
+textarea, input {
+  width: 80%;
+  max-width: 400px;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  margin: 10px 0;
+  font-size: 16px;
+}
+
+button {
+  background: #ffd700;
+  color: #000;
+  padding: 14px 30px;
+  font-size: 18px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.ruleta {
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  border: 12px solid #ffd700;
+  margin: 30px auto;
+  transition: transform 5s cubic-bezier(.17,.67,.83,.67);
+  background: conic-gradient(
+    #ff0000,
+    #ffa500,
+    #ffff00,
+    #00ff00,
+    #00bfff,
+    #8a2be2,
+    #ff0000
+  );
+}
+
+/* ===== OVERLAY ===== */
+#overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.9);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+
+#banner {
+  background: linear-gradient(#8b0000, #4b0000);
+  border: 8px solid #ffd700;
+  border-radius: 20px;
+  padding: 30px;
+  max-width: 520px;
+  color: #ffd700;
+  text-shadow: 2px 2px #000;
+  animation: aparecer .6s ease-out;
+}
+
+#banner h2 {
+  font-size: 28px;
+  margin-bottom: 15px;
+}
+
+#banner p {
+  font-size: 22px;
+  color: #fff;
+  margin-bottom: 25px;
+}
+
+#aceptar {
+  background: #ff0000;
+  color: #fff;
+  border: 3px solid #ffd700;
+  font-size: 20px;
+}
+
+@keyframes aparecer {
+  from { transform: scale(.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎪 FERIA MALDITA</h1>
+<p><em>Una vuelta. El castigo habla.</em></p>
+
+<div id="crear">
+  <textarea id="lista" rows="8" placeholder="🔥 Escribe los castigos (uno por línea)"></textarea>
+  <br>
+  <button onclick="crearRuleta()">Crear Juego</button>
+</div>
+
+<div id="jugar" style="display:none">
+  <input id="nombre" placeholder="Tu nombre 🎟️">
+  <div id="ruleta" class="ruleta"></div>
+  <button onclick="girar()">🎡 GIRAR</button>
+</div>
+
+<div id="overlay">
+  <div id="banner">
+    <h2 id="bannerTitulo"></h2>
+    <p id="bannerCastigo"></p>
+    <button id="aceptar" onclick="aceptarCastigo()">😈 ACEPTO MI CASTIGO</button>
+  </div>
+</div>
+
+<!-- SONIDOS -->
+<audio id="musica" loop src="https://assets.mixkit.co/music/preview/mixkit-funfair-ambience-455.mp3"></audio>
+<audio id="giro" src="https://assets.mixkit.co/sfx/preview/mixkit-slot-machine-spin-1930.mp3"></audio>
+<audio id="risa" src="https://assets.mixkit.co/sfx/preview/mixkit-evil-laugh-403.mp3"></audio>
+
+<script>
+let castigos = [];
+
+function crearRuleta() {
+  castigos = document.getElementById("lista").value
+    .split("\n").map(c => c.trim()).filter(c => c);
+
+  if (castigos.length < 3) return alert("Agrega más castigos 😈");
+
+  document.getElementById("crear").style.display = "none";
+  document.getElementById("jugar").style.display = "block";
+
+  const musica = document.getElementById("musica");
+  musica.volume = 0.4;
+  musica.play();
+}
+
+function girar() {
+  const nombre = document.getElementById("nombre").value.trim();
+  if (!nombre) return alert("Pon tu nombre");
+
+  if (localStorage.getItem("jugador_" + nombre)) {
+    alert("🎪 Ya jugaste. El castigo ya te conoce.");
+    return;
+  }
+
+  localStorage.setItem("jugador_" + nombre, "true");
+
+  const ruleta = document.getElementById("ruleta");
+  const vueltas = Math.floor(Math.random() * 6) + 6;
+  const angulo = Math.floor(Math.random() * 360);
+
+  document.getElementById("giro").play();
+  ruleta.style.transform = rotate(${vueltas * 360 + angulo}deg);
+
+  const castigo = castigos[Math.floor(Math.random() * castigos.length)];
+
+  setTimeout(() => {
+    document.getElementById("musica").pause();
+    document.getElementById("risa").play();
+
+    document.getElementById("bannerTitulo").innerText =
+      🎟️ ${nombre}… TE TOCA ESTE CASTIGO;
+    document.getElementById("bannerCastigo").innerText =
+      💀 ${castigo};
+
+    document.getElementById("overlay").style.display = "flex";
+
+    hablarCastigo(nombre, castigo);
+  }, 5200);
+}
+
+function hablarCastigo(nombre, castigo) {
+  const texto = ${nombre}. Te toca este castigo. ${castigo};
+  const voz = new SpeechSynthesisUtterance(texto);
+  voz.lang = "es-MX";
+  voz.pitch = 0.6;   // grave
+  voz.rate = 0.85;   // lento
+  voz.volume = 1;
+
+  speechSynthesis.cancel();
+  speechSynthesis.speak(voz);
+}
+
+function aceptarCastigo() {
+  document.getElementById("overlay").style.display = "none";
+  const musica = document.getElementById("musica");
+  musica.currentTime = 0;
+  musica.play();
+}
+</script>
+
+</body>
+</html>
